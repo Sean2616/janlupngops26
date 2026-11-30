@@ -234,24 +234,26 @@
             </div>
           </div>
 
-          <div class="relative mb-3">
-            <input type="text" id="search-menu" oninput="renderMenus()" placeholder="Cari kopi, frappe, toast..." class="saweria-input w-full pl-9 pr-3 py-2.5 text-xs font-medium placeholder:text-[11px] sm:placeholder:text-xs">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-          </div>
+          <div id="ml-status" class="text-[11px] font-semibold border-2 border-black rounded-lg px-3 py-2 mb-3 bg-[#fff8e7]">📍 Pilih outlet Kopi Kenangan pada Langkah 1 di atas untuk menampilkan daftar <b>Menu LIVE</b> resmi outlet tersebut.</div>
 
-          <div id="ml-status" class="text-[11px] font-semibold border-2 border-black rounded-lg px-3 py-2 mb-3 bg-[#fff8e7]">📌 Menu standar ditampilkan. Pilih outlet di atas — menu akan otomatis berubah jadi menu LIVE outlet itu.</div>
-
-          <div class="flex items-center gap-2 mb-4">
-            <button type="button" onclick="scrollCategoryTabs(-1)" aria-label="Geser kategori ke kiri" class="saweria-btn bg-white w-9 h-9 flex items-center justify-center text-xs font-bold shrink-0">◀</button>
-            <div class="flex gap-2.5 overflow-x-auto no-scrollbar scroll-smooth pt-1 pb-2 pl-1 pr-3 flex-1 min-w-0 cursor-grab" id="category-tabs">
-              <button onclick="setCategory('All')" data-cat="All" class="cat-btn saweria-btn bg-[#faae2b] active px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🌟 Semua</button>
-              <button onclick="setCategory('Coffee')" data-cat="Coffee" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">☕ Coffee</button>
-              <button onclick="setCategory('Non Coffee')" data-cat="Non Coffee" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🍫 Non Coffee</button>
-              <button onclick="setCategory('Kenangan Frappe')" data-cat="Kenangan Frappe" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🍧 Kenangan Frappe</button>
-              <button onclick="setCategory('Kenangan Toast')" data-cat="Kenangan Toast" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🥪 Kenangan Toast</button>
-              <button onclick="setCategory('Food')" data-cat="Food" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🥐 Food</button>
+          <div id="menu-controls-wrap" class="hidden">
+            <div class="relative mb-3">
+              <input type="text" id="search-menu" oninput="renderMenus()" placeholder="Cari kopi, frappe, toast..." class="saweria-input w-full pl-9 pr-3 py-2.5 text-xs font-medium placeholder:text-[11px] sm:placeholder:text-xs">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
             </div>
-            <button type="button" onclick="scrollCategoryTabs(1)" aria-label="Geser kategori ke kanan" class="saweria-btn bg-[#faae2b] w-9 h-9 flex items-center justify-center text-xs font-bold shrink-0">▶</button>
+
+            <div class="flex items-center gap-2 mb-4">
+              <button type="button" onclick="scrollCategoryTabs(-1)" aria-label="Geser kategori ke kiri" class="saweria-btn bg-white w-9 h-9 flex items-center justify-center text-xs font-bold shrink-0">◀</button>
+              <div class="flex gap-2.5 overflow-x-auto no-scrollbar scroll-smooth pt-1 pb-2 pl-1 pr-3 flex-1 min-w-0 cursor-grab" id="category-tabs">
+                <button onclick="setCategory('All')" data-cat="All" class="cat-btn saweria-btn bg-[#faae2b] active px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🌟 Semua</button>
+                <button onclick="setCategory('Coffee')" data-cat="Coffee" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">☕ Coffee</button>
+                <button onclick="setCategory('Non Coffee')" data-cat="Non Coffee" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🍫 Non Coffee</button>
+                <button onclick="setCategory('Kenangan Frappe')" data-cat="Kenangan Frappe" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🍧 Kenangan Frappe</button>
+                <button onclick="setCategory('Kenangan Toast')" data-cat="Kenangan Toast" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🥪 Kenangan Toast</button>
+                <button onclick="setCategory('Food')" data-cat="Food" class="cat-btn saweria-btn bg-white px-3 py-2 text-xs font-bold shrink-0 whitespace-nowrap">🥐 Food</button>
+              </div>
+              <button type="button" onclick="scrollCategoryTabs(1)" aria-label="Geser kategori ke kanan" class="saweria-btn bg-[#faae2b] w-9 h-9 flex items-center justify-center text-xs font-bold shrink-0">▶</button>
+            </div>
           </div>
 
           <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[460px] lg:max-h-[600px] overflow-y-auto pr-1.5 pb-2"></div>
@@ -646,8 +648,8 @@
         </button>
       </section>
 
-      <!-- BAGIAN 3: FORM TAMBAH / EDIT MENU -->
-      <section id="form-menu-section" class="saweria-card bg-[#e8f4f8] p-5 space-y-4">
+      <!-- BAGIAN 3: FORM TAMBAH / EDIT MENU (DISEMBUNYIKAN KARENA HANYA PAKAI MENU LIVE) -->
+      <section id="form-menu-section" class="hidden saweria-card bg-[#e8f4f8] p-5 space-y-4">
         <div class="flex justify-between items-center border-b-2 border-black pb-2">
           <h2 id="form-menu-title" class="text-base font-bold flex items-center gap-2">
             <span>➕</span> 3. Tambah Menu Baru
@@ -722,8 +724,8 @@
         </button>
       </section>
 
-      <!-- BAGIAN 4: DAFTAR KELOLA MENU & EDIT HARGA -->
-      <section class="saweria-card bg-white p-5 space-y-4">
+      <!-- BAGIAN 4: DAFTAR KELOLA MENU & EDIT HARGA (DISEMBUNYIKAN KARENA HANYA PAKAI MENU LIVE) -->
+      <section class="hidden saweria-card bg-white p-5 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
           <h2 class="text-base font-bold flex items-center gap-2">
             <span>📋</span> 4. Daftar Menu & Edit Harga (<span id="adm-menu-count">0</span>)
@@ -752,7 +754,7 @@
       <section class="saweria-card bg-white p-5 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-2">
           <h2 class="text-base font-bold flex items-center gap-2">
-            <span>🧾</span> 5. Panel Invoice Customer (<span id="adm-invoice-count">0</span>)
+            <span>🧾</span> 3. Panel Invoice Customer (<span id="adm-invoice-count">0</span>)
           </h2>
           <button type="button" onclick="pullFromCloudIfEnabled(true, true)" class="saweria-btn bg-[#d8f3dc] px-2.5 py-1 text-[10px] font-bold">
             🔄 Sinkron &amp; Refresh Pesanan
@@ -1090,7 +1092,7 @@
     // 3. SINKRONISASI DATA (LOCAL, WIFI & CLOUD)
     // ==========================================
     let storeSettings = loadSettingsFromStorage();
-    let menus = loadMenusFromStorage();
+    let menus = [];
     let wifiData = loadWifiFromStorage();
 
     function loadSettingsFromStorage() {
@@ -1099,10 +1101,7 @@
     }
 
     function loadMenusFromStorage() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(MENUS_KEY)) || [ ...DEFAULT_MENUS ];
-        return raw.map(m => ({ ...m, image: m.image || "", largePrice: m.largePrice || (m.type === "food" ? m.normalPrice : m.normalPrice + 6000) }));
-      } catch (e) { return [ ...DEFAULT_MENUS ]; }
+      return [];
     }
 
     function loadWifiFromStorage() {
@@ -1434,13 +1433,11 @@
       try {
         // MODE PELANGGAN: Hanya unduh settings, menus, wifi + segarkan invoice milik perangkat ini saja (hemat & jaga privasi)
         if (!adminUnlocked && !onlyInvoices) {
-          const [sRes, mRes, wRes] = await Promise.all([
+          const [sRes, wRes] = await Promise.all([
             fetch(`${baseUrl}/janlupngops/settings.json`, { cache: "no-store" }).catch(() => null),
-            fetch(`${baseUrl}/janlupngops/menus.json`, { cache: "no-store" }).catch(() => null),
             fetch(`${baseUrl}/janlupngops/wifi.json`, { cache: "no-store" }).catch(() => null)
           ]);
           const sData = (sRes && sRes.ok) ? await sRes.json() : null;
-          const mData = (mRes && mRes.ok) ? await mRes.json() : null;
           const wData = (wRes && wRes.ok) ? await wRes.json() : null;
 
           if (sData && typeof sData === "object") {
@@ -1454,10 +1451,6 @@
           } else {
             // Auto-retry sekali setelah 2.5 detik bila koneksi awal pelanggan sempat putus
             setTimeout(() => { if (typeof syncCustomerSettingsQuick === "function") syncCustomerSettingsQuick(); }, 2500);
-          }
-          if (Array.isArray(mData) && !mData.some(m => m && (m.live || m.id >= 900000000))) {
-            localStorage.setItem(MENUS_KEY, JSON.stringify(mData));
-            if (!(window.__mlLiveActive && window.__mlLiveActive())) menus = mData;
           }
           if (wData && typeof wData === "object") {
             wifiData = { username: wData.username || DEFAULT_WIFI.username, passwords: { ...DEFAULT_WIFI.passwords, ...(wData.passwords || {}) } };
@@ -1489,10 +1482,6 @@
             delete safeS.adminPin;
             storeSettings = safeS;
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
-          }
-          if (Array.isArray(data.menus) && !data.menus.some(m => m && (m.live || m.id >= 900000000))) {
-            localStorage.setItem(MENUS_KEY, JSON.stringify(data.menus));
-            if (!(window.__mlLiveActive && window.__mlLiveActive())) menus = data.menus;
           }
           if (data.wifi) { wifiData = { username: data.wifi.username || DEFAULT_WIFI.username, passwords: { ...DEFAULT_WIFI.passwords, ...(data.wifi.passwords || {}) } }; localStorage.setItem(WIFI_KEY, JSON.stringify(wifiData)); }
         }
@@ -1529,10 +1518,10 @@
 
     function refreshAllUI() {
       storeSettings = loadSettingsFromStorage();
-      // Jangan timpa menu LIVE outlet yang sedang dilihat pelanggan (mencegah kedip ke menu standar)
-      const keepLiveMenus = Boolean(window.__mlLiveActive && window.__mlLiveActive() && document.getElementById("admin-view").classList.contains("hidden"));
+      // Hanya tampilkan menu LIVE dari outlet terpilih (menu standar ditiadakan)
+      const keepLiveMenus = Boolean(window.__mlLiveActive && window.__mlLiveActive());
       if (!keepLiveMenus) {
-        menus = loadMenusFromStorage();
+        menus = [];
       }
       wifiData = loadWifiFromStorage();
 
@@ -2629,8 +2618,58 @@
       renderMenus();
     }
 
+    function focusOutletPicker() {
+      const inp = document.getElementById("inp-outlet");
+      if (!inp) return;
+      inp.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 250);
+    }
+
     function renderMenus() {
       const grid = document.getElementById("menu-grid");
+      const controlsWrap = document.getElementById("menu-controls-wrap");
+      const isLive = Boolean(window.__mlLiveActive && window.__mlLiveActive());
+      const isLoadingLive = Boolean(window.__mlIsLoading && window.__mlIsLoading());
+      const hasFailedLive = Boolean(window.__mlHasFailed && window.__mlHasFailed());
+
+      if (controlsWrap) {
+        controlsWrap.classList.toggle("hidden", !isLive);
+      }
+
+      if (!isLive) {
+        if (isLoadingLive) {
+          grid.innerHTML = `
+            <div class="col-span-full bg-[#fff8e7] border-2 border-dashed border-black rounded-xl p-6 text-center space-y-2">
+              <div class="text-2xl animate-bounce">☕</div>
+              <p class="text-xs sm:text-sm font-bold text-gray-900">⏳ Sedang memuat Menu LIVE outlet terpilih…</p>
+              <p class="text-[11px] text-gray-600">Mohon tunggu sebentar, mengambil daftar menu &amp; harga resmi dari outlet.</p>
+            </div>`;
+        } else if (hasFailedLive) {
+          grid.innerHTML = `
+            <div class="col-span-full bg-red-100 border-2 border-dashed border-black rounded-xl p-6 text-center space-y-3">
+              <div class="text-2xl">⚠️</div>
+              <p class="text-xs sm:text-sm font-bold text-red-950">Menu LIVE outlet belum berhasil dimuat</p>
+              <p class="text-[11px] text-gray-700">Server menu sedang sibuk sesaat. Klik tombol di bawah untuk mencoba lagi.</p>
+              <button type="button" onclick="retryLiveMenu()" class="saweria-btn bg-[#faae2b] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5">
+                🔄 Muat Ulang Menu Live
+              </button>
+            </div>`;
+        } else {
+          grid.innerHTML = `
+            <div class="col-span-full bg-[#fff8e7] border-2 border-dashed border-black rounded-xl p-6 text-center space-y-3">
+              <div class="w-12 h-12 mx-auto bg-[#faae2b] border-2 border-black rounded-full flex items-center justify-center text-xl shadow-[2px_2px_0px_0px_#000]">📍</div>
+              <div>
+                <p class="text-xs sm:text-sm font-bold text-gray-900">Pilih Outlet Terlebih Dahulu</p>
+                <p class="text-[11px] text-gray-600 mt-1 max-w-md mx-auto">Pilih outlet Kopi Kenangan pada <b>Langkah 1</b> di atas — daftar menu, foto produk, stok, &amp; harga LIVE resmi outlet tersebut akan otomatis muncul di sini!</p>
+              </div>
+              <button type="button" onclick="focusOutletPicker()" class="saweria-btn bg-[#4ade80] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5">
+                🏪 Pilih Outlet Sekarang
+              </button>
+            </div>`;
+        }
+        return;
+      }
+
       const keyword = document.getElementById("search-menu").value.toLowerCase().trim();
 
       const filtered = menus.filter(m => {
@@ -3753,7 +3792,7 @@
     ml.liveItems = convert(groups);
     if (!ml.liveItems.length) {
       ml.failed = { code: code };
-      applyAdmin("⚠️ Menu live outlet ini tidak punya kategori yang ditampilkan — menampilkan menu standar." + retryBtn());
+      applyAdmin("⚠️ Menu LIVE untuk outlet ini sedang tidak tersedia." + retryBtn());
       return;
     }
     menus = ml.liveItems;
@@ -3784,9 +3823,11 @@
   function applyAdmin(reasonHtml) {
     bgSeq++;
     if (outletAbortCtrl) { try { outletAbortCtrl.abort(); } catch (e) {} outletAbortCtrl = null; }
-    menus = ml.adminMenus;
+    menus = [];
     currentCategory = "All";
     ml.mode = "admin"; ml.code = null; ml.liveItems = []; ml.byId = {};
+    var searchInp = $("search-menu");
+    if (searchInp) searchInp.value = "";
     $("category-tabs").innerHTML = ml.adminTabs;
     renderMenus();
     if (reasonHtml) setStatus(reasonHtml, false);
@@ -3796,7 +3837,7 @@
     ml.failed = { code: code };
     var cached = loadLiveCache(code);
     if (cached) { applyLive(code, cached.groups, null, cached); return; }
-    applyAdmin("⚠️ Gagal mengambil menu live (server sibuk) — menampilkan menu standar. Coba lagi bila perlu." + retryBtn() + note);
+    applyAdmin("⚠️ Gagal mengambil menu LIVE outlet (server sedang sibuk). Silakan klik Coba lagi." + retryBtn() + note);
   }
 
   function onOutlet(code) {
@@ -3804,8 +3845,9 @@
     if (ml.failed && ml.failed.code === code) ml.failed = null;
     if (typeof clearCheckoutError === "function") clearCheckoutError();
     var note = "";
-    if (cart && cart.length) { cart = []; renderCart(); note = " Keranjang dikosongkan karena outlet/menu diganti."; }
-    ml.loading = true; ml.loadingCode = code;
+    if (cart && cart.length) { cart = []; renderCart(); note = " Keranjang dikosongkan karena outlet diganti."; }
+    ml.loading = true; ml.loadingCode = code; ml.mode = "admin"; menus = [];
+    renderMenus();
     var seq = ++ml.seq;
     var sig = resetOutletAbort();
     setStatus("⏳ Mengambil menu live outlet…" + note, false);
@@ -3854,17 +3896,17 @@
   }
 
   function mlCheck() {
-    /* sinkronisasi cloud/admin bisa mengganti isi `menus` dari luar:
-       - mode admin: ikuti snapshot terbaru (itulah menu standar saat ini)
-       - mode live: pulihkan daftar live bila tertimpa (kecuali admin sedang dibuka) */
-    if (ml.mode === "admin" && menus !== ml.adminMenus && !ml.loading) ml.adminMenus = menus;
     if (ml.mode === "live" && menus !== ml.liveItems) {
-      var av = $("admin-view");
-      if (!av || av.classList.contains("hidden")) { menus = ml.liveItems; renderMenus(); }
+      menus = ml.liveItems;
+      renderMenus();
     }
     var code = selectedOutlet && selectedOutlet.code;
     if (code) { if (code !== ml.code && code !== ml.loadingCode && !(ml.failed && ml.failed.code === code)) onOutlet(code); }
-    else if (ml.mode === "live" || ml.loading) { ml.seq++; ml.loading = false; ml.loadingCode = null; ml.failed = null; applyAdmin("📌 Outlet dikosongkan — kembali ke menu standar. Pilih outlet untuk menu LIVE-nya."); }
+    else if (ml.mode === "live" || ml.loading || ml.failed) {
+      ml.seq++; ml.loading = false; ml.loadingCode = null; ml.failed = null;
+      if (cart && cart.length) { cart = []; renderCart(); }
+      applyAdmin("📍 Pilih outlet Kopi Kenangan pada Langkah 1 di atas untuk menampilkan daftar <b>Menu LIVE</b> resmi outlet tersebut.");
+    }
   }
 
   /* Tombol "Coba lagi" di banner status (dipanggil dari onclick inline). */
@@ -3875,6 +3917,8 @@
     onOutlet(c);
   };
   window.__mlLiveActive = function () { return ml.mode === "live"; };
+  window.__mlIsLoading = function () { return Boolean(ml.loading); };
+  window.__mlHasFailed = function () { return Boolean(ml.failed); };
 
   var origHandle = handleOutletInput;
   handleOutletInput = function () { origHandle.apply(this, arguments); mlCheck(); };
