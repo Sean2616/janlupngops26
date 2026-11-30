@@ -943,16 +943,16 @@
       isOpen: true,
       minOrderItems: 2,
       feeThreshold: 25000,
-      feeThreshold2: 35000,
+      feeThreshold2: 39000,
       feeBelow25k: 5000,
       feeAbove25k: 4000,
       feeAbove35k: 3000,
       feeBasis: "after_discount",
       maxDiscount: 30000,
-      voucherStockNoMin: 5,
-      voucherStockMin25k: 5,
-      voucherStockMin39k: 5,
-      waNumber: "6281234567890",
+      voucherStockNoMin: 4,
+      voucherStockMin25k: 4,
+      voucherStockMin39k: 4,
+      waNumber: "6281268428112",
       closedMessage: "Kuota voucher 50% hari ini sudah habis! Buka kembali besok pagi ya.",
       adminPin: "1234"
     };
@@ -1060,7 +1060,13 @@
           renderAdminWifiEditor();
           renderAdminMenuList();
           renderAdminInvoiceList();
-          pullFromCloudIfEnabled(false);
+          // Wajib tarik pengaturan, menu, wifi & invoice terbaru dari Cloud DB lalu isi ulang form Admin
+          pullFromCloudIfEnabled(false, false).then(() => {
+            loadAdminSettingsForm();
+            renderAdminWifiEditor();
+            renderAdminMenuList();
+            renderAdminInvoiceList();
+          });
         } else {
           adminDashboardEl.classList.add("hidden");
           adminLoginEl.classList.remove("hidden");
@@ -1171,10 +1177,16 @@
 
     function saveToStorage(syncType = "all") {
       try {
-        const cleanMenus = getAdminMenusSnapshot();
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
-        localStorage.setItem(MENUS_KEY, JSON.stringify(cleanMenus));
-        localStorage.setItem(WIFI_KEY, JSON.stringify(wifiData));
+        if (syncType === "all" || syncType === "settings" || syncType === "store_open" || syncType === "voucher_stocks") {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
+        }
+        if (syncType === "all" || syncType === "menus") {
+          const cleanMenus = getAdminMenusSnapshot();
+          localStorage.setItem(MENUS_KEY, JSON.stringify(cleanMenus));
+        }
+        if (syncType === "all" || syncType === "wifi") {
+          localStorage.setItem(WIFI_KEY, JSON.stringify(wifiData));
+        }
         notifySync(syncType);
         refreshAllUI();
       } catch (err) {
@@ -1288,7 +1300,82 @@
           return;
         }
 
-        // Mode Admin: tarik data cloud terbaru dulu agar invoice dari HP customer lain TIDAK PERNAH tertimpa / hilang!
+        // Granular Admin Push: simpan HANYA bagian yang diubah agar tidak pernah menimpa settingan lain dari perangkat berbeda!
+        if (syncType === "store_open") {
+          await fetch(`${baseUrl}/janlupngops/settings.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ isOpen: Boolean(storeSettings.isOpen) })
+          });
+          await fetch(`${baseUrl}/janlupngops.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ updatedAt: Date.now() })
+          });
+          return;
+        }
+
+        if (syncType === "voucher_stocks") {
+          await fetch(`${baseUrl}/janlupngops/settings.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              voucherStockNoMin: Math.max(0, Number(storeSettings.voucherStockNoMin ?? 0)),
+              voucherStockMin25k: Math.max(0, Number(storeSettings.voucherStockMin25k ?? 0)),
+              voucherStockMin39k: Math.max(0, Number(storeSettings.voucherStockMin39k ?? 0))
+            })
+          });
+          await fetch(`${baseUrl}/janlupngops.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ updatedAt: Date.now() })
+          });
+          return;
+        }
+
+        if (syncType === "settings") {
+          // Tarik isOpen & adminPinHash terbaru dulu bila di memori lokal belum ada agar tidak hilang
+          try {
+            const curRes = await fetch(`${baseUrl}/janlupngops/settings.json`, { cache: "no-store" });
+            if (curRes.ok) {
+              const curCloud = await curRes.json();
+              if (curCloud && typeof curCloud === "object" && curCloud.adminPinHash && !storeSettings.adminPinHash && !storeSettings.adminPin) {
+                storeSettings.adminPinHash = curCloud.adminPinHash;
+              }
+            }
+          } catch (e) {}
+          const safeSettings = await sanitizeSettingsForCloud(storeSettings);
+          delete safeSettings.voucherStockStockInit;
+          storeSettings = { ...safeSettings };
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
+          await fetch(`${baseUrl}/janlupngops.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ settings: safeSettings, updatedAt: Date.now() })
+          });
+          return;
+        }
+
+        if (syncType === "wifi") {
+          await fetch(`${baseUrl}/janlupngops.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ wifi: wifiData, updatedAt: Date.now() })
+          });
+          return;
+        }
+
+        if (syncType === "menus") {
+          const cleanMenus = getAdminMenusSnapshot();
+          await fetch(`${baseUrl}/janlupngops.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ menus: cleanMenus, updatedAt: Date.now() })
+          });
+          return;
+        }
+
+        // Mode Admin (invoices atau restore JSON penuh "all"): tarik data cloud terbaru dulu agar invoice dari HP customer lain TIDAK PERNAH tertimpa / hilang!
         let cloudData = null;
         try {
           const getRes = await fetch(`${baseUrl}/janlupngops.json`, { cache: "no-store" });
@@ -1318,6 +1405,7 @@
         } else {
           const cleanMenus = getAdminMenusSnapshot();
           const safeSettings = await sanitizeSettingsForCloud(storeSettings);
+          delete safeSettings.voucherStockStockInit;
           storeSettings = { ...safeSettings };
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
           const payload = {
@@ -1363,6 +1451,9 @@
             delete safeS.adminPin;
             storeSettings = safeS;
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
+          } else {
+            // Auto-retry sekali setelah 2.5 detik bila koneksi awal pelanggan sempat putus
+            setTimeout(() => { if (typeof syncCustomerSettingsQuick === "function") syncCustomerSettingsQuick(); }, 2500);
           }
           if (Array.isArray(mData) && !mData.some(m => m && (m.live || m.id >= 900000000))) {
             localStorage.setItem(MENUS_KEY, JSON.stringify(mData));
@@ -1452,14 +1543,11 @@
 
       if (!document.getElementById("admin-view").classList.contains("hidden")) {
         updateAdminStatusButtonUI();
-        ["adm-stock-nomin", "adm-stock-min25", "adm-stock-min39"].forEach((id, idx) => {
-          const el = document.getElementById(id);
-          const keys = ["voucherStockNoMin", "voucherStockMin25k", "voucherStockMin39k"];
-          if (el && document.activeElement !== el) {
-            el.value = Math.max(0, Number(storeSettings[keys[idx]] ?? 5));
-          }
-        });
-        renderAdminWifiEditor();
+        syncAdminSettingsInputsIfIdle();
+        const activeId = document.activeElement ? (document.activeElement.id || "") : "";
+        if (!activeId.startsWith("adm-wifi-")) {
+          renderAdminWifiEditor();
+        }
         renderAdminMenuList();
         renderAdminInvoiceList();
       }
@@ -2914,11 +3002,31 @@
     // 7. LOGIKA PANEL ADMIN (SEBASTIAN)
     // ==========================================
     async function verifyAdminPin() {
-      storeSettings = loadSettingsFromStorage();
       const inputPin = document.getElementById("inp-admin-pin").value.trim();
       if (!inputPin) {
         alert("❌ Masukkan PIN Admin terlebih dahulu!");
         return;
+      }
+      // Pastikan selalu menarik settings terbaru dari Cloud DB sebelum verifikasi PIN & membuka Panel Admin
+      try {
+        const baseUrl = getCloudDbUrl();
+        if (baseUrl) {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 5000);
+          const sRes = await fetch(`${baseUrl}/janlupngops/settings.json`, { cache: "no-store", signal: ctrl.signal }).finally(() => clearTimeout(t));
+          if (sRes && sRes.ok) {
+            const sData = await sRes.json();
+            if (sData && typeof sData === "object") {
+              const safeS = { ...DEFAULT_SETTINGS, ...sData };
+              delete safeS.adminPin;
+              delete safeS.voucherStockStockInit;
+              storeSettings = safeS;
+              localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
+            }
+          }
+        }
+      } catch (e) {
+        storeSettings = loadSettingsFromStorage();
       }
       let ok = false;
       if (storeSettings.adminPinHash) {
@@ -2943,28 +3051,32 @@
       syncRouteView();
     }
 
+    function syncAdminSettingsInputsIfIdle() {
+      const setIfIdle = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val;
+      };
+      setIfIdle("adm-min-items", storeSettings.minOrderItems || 2);
+      setIfIdle("adm-fee-below", storeSettings.feeBelow25k ?? 5000);
+      setIfIdle("adm-fee-above", storeSettings.feeAbove25k ?? 4000);
+      setIfIdle("adm-fee-above35", storeSettings.feeAbove35k ?? 3000);
+      setIfIdle("adm-fee-threshold", storeSettings.feeThreshold || 25000);
+      setIfIdle("adm-fee-threshold2", storeSettings.feeThreshold2 || 39000);
+      setIfIdle("adm-fee-basis", storeSettings.feeBasis || "after_discount");
+      setIfIdle("adm-max-disc", storeSettings.maxDiscount || 30000);
+      setIfIdle("adm-stock-nomin", Math.max(0, Number(storeSettings.voucherStockNoMin ?? 4)));
+      setIfIdle("adm-stock-min25", Math.max(0, Number(storeSettings.voucherStockMin25k ?? 4)));
+      setIfIdle("adm-stock-min39", Math.max(0, Number(storeSettings.voucherStockMin39k ?? 4)));
+      setIfIdle("adm-wa", storeSettings.waNumber || "");
+      setIfIdle("adm-closed-msg", storeSettings.closedMessage || "");
+      setIfIdle("adm-cloud-url", getCloudDbUrl());
+    }
+
     function loadAdminSettingsForm() {
       storeSettings = loadSettingsFromStorage();
-      document.getElementById("adm-min-items").value = storeSettings.minOrderItems || 2;
-      document.getElementById("adm-fee-below").value = storeSettings.feeBelow25k ?? 3000;
-      document.getElementById("adm-fee-above").value = storeSettings.feeAbove25k ?? 5000;
-      const elAbove35 = document.getElementById("adm-fee-above35");
-      if (elAbove35) elAbove35.value = storeSettings.feeAbove35k ?? 3000;
-      document.getElementById("adm-fee-threshold").value = storeSettings.feeThreshold || 25000;
-      const elThres2 = document.getElementById("adm-fee-threshold2");
-      if (elThres2) elThres2.value = storeSettings.feeThreshold2 || 35000;
-      document.getElementById("adm-fee-basis").value = storeSettings.feeBasis || "after_discount";
-      document.getElementById("adm-max-disc").value = storeSettings.maxDiscount || 30000;
-      const elSn = document.getElementById("adm-stock-nomin");
-      const elS25 = document.getElementById("adm-stock-min25");
-      const elS39 = document.getElementById("adm-stock-min39");
-      if (elSn) elSn.value = Math.max(0, Number(storeSettings.voucherStockNoMin ?? 5));
-      if (elS25) elS25.value = Math.max(0, Number(storeSettings.voucherStockMin25k ?? 5));
-      if (elS39) elS39.value = Math.max(0, Number(storeSettings.voucherStockMin39k ?? 5));
-      document.getElementById("adm-wa").value = storeSettings.waNumber;
-      document.getElementById("adm-closed-msg").value = storeSettings.closedMessage;
-      document.getElementById("adm-pin").value = "";
-      document.getElementById("adm-cloud-url").value = getCloudDbUrl();
+      syncAdminSettingsInputsIfIdle();
+      const pinEl = document.getElementById("adm-pin");
+      if (pinEl) pinEl.value = "";
       updateAdminStatusButtonUI();
     }
 
@@ -2990,14 +3102,14 @@
         if (el) el.value = 0;
       });
       readAdminVoucherStocksIntoSettings();
-      saveToStorage("settings");
+      saveToStorage("voucher_stocks");
       applyStoreStatusUI();
       alert("🚫 Semua stok voucher diset HABIS (0)! Pembelian pelanggan otomatis dikunci sementara.");
     }
 
     function saveVoucherStocksOnly() {
       readAdminVoucherStocksIntoSettings();
-      saveToStorage("settings");
+      saveToStorage("voucher_stocks");
       applyStoreStatusUI();
       const total = storeSettings.voucherStockNoMin + storeSettings.voucherStockMin25k + storeSettings.voucherStockMin39k;
       const lockNote = total <= 0 ? "\n\n🚫 Karena total stok = 0, pembelian pelanggan otomatis DIKUNCI!" : "";
@@ -3023,7 +3135,7 @@
 
     function toggleStoreOpen() {
       storeSettings.isOpen = !storeSettings.isOpen;
-      saveToStorage("settings");
+      saveToStorage("store_open");
       updateAdminStatusButtonUI();
     }
 
@@ -3035,11 +3147,11 @@
       if (elAbove35) storeSettings.feeAbove35k = Math.max(0, parseInt(elAbove35.value) || 0);
       storeSettings.feeThreshold = Math.max(1000, parseInt(document.getElementById("adm-fee-threshold").value) || 25000);
       const elThres2 = document.getElementById("adm-fee-threshold2");
-      if (elThres2) storeSettings.feeThreshold2 = Math.max(1000, parseInt(elThres2.value) || 35000);
+      if (elThres2) storeSettings.feeThreshold2 = Math.max(1000, parseInt(elThres2.value) || 39000);
       storeSettings.feeBasis = document.getElementById("adm-fee-basis").value;
       storeSettings.maxDiscount = Math.max(1000, parseInt(document.getElementById("adm-max-disc").value) || 30000);
       readAdminVoucherStocksIntoSettings();
-      storeSettings.waNumber = document.getElementById("adm-wa").value.trim() || "6281234567890";
+      storeSettings.waNumber = document.getElementById("adm-wa").value.trim() || DEFAULT_SETTINGS.waNumber;
       storeSettings.closedMessage = document.getElementById("adm-closed-msg").value.trim() || DEFAULT_SETTINGS.closedMessage;
 
       const newPin = document.getElementById("adm-pin").value.trim();
