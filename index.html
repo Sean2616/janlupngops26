@@ -1267,8 +1267,26 @@
       try { localStorage.setItem(INVOICE_KEY, JSON.stringify(list)); } catch (e) {}
     }
 
+    const DEFAULT_CLOUD_DB_URL = "https://janlupngopsv2-default-rtdb.asia-southeast1.firebasedatabase.app";
+
     function getCloudDbUrl() {
-      return (localStorage.getItem(CLOUD_URL_KEY) || "https://janlupngops-default-rtdb.asia-southeast1.firebasedatabase.app").trim().replace(/\/+$/, "");
+      const saved = (localStorage.getItem(CLOUD_URL_KEY) || "").trim().replace(/\/+$/, "");
+      if (!saved || saved === "https://janlupngops-default-rtdb.asia-southeast1.firebasedatabase.app") {
+        return DEFAULT_CLOUD_DB_URL;
+      }
+      return saved;
+    }
+
+    async function cloudPatch(url, payload) {
+      const res = await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return res;
     }
 
     async function pushToCloudIfEnabled(syncType = "all", singleInvoice = null) {
@@ -1301,34 +1319,18 @@
 
         // Granular Admin Push: simpan HANYA bagian yang diubah agar tidak pernah menimpa settingan lain dari perangkat berbeda!
         if (syncType === "store_open") {
-          await fetch(`${baseUrl}/janlupngops/settings.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ isOpen: Boolean(storeSettings.isOpen) })
-          });
-          await fetch(`${baseUrl}/janlupngops.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ updatedAt: Date.now() })
-          });
+          await cloudPatch(`${baseUrl}/janlupngops/settings.json`, { isOpen: Boolean(storeSettings.isOpen) });
+          await cloudPatch(`${baseUrl}/janlupngops.json`, { updatedAt: Date.now() });
           return;
         }
 
         if (syncType === "voucher_stocks") {
-          await fetch(`${baseUrl}/janlupngops/settings.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              voucherStockNoMin: Math.max(0, Number(storeSettings.voucherStockNoMin ?? 0)),
-              voucherStockMin25k: Math.max(0, Number(storeSettings.voucherStockMin25k ?? 0)),
-              voucherStockMin39k: Math.max(0, Number(storeSettings.voucherStockMin39k ?? 0))
-            })
+          await cloudPatch(`${baseUrl}/janlupngops/settings.json`, {
+            voucherStockNoMin: Math.max(0, Number(storeSettings.voucherStockNoMin ?? 0)),
+            voucherStockMin25k: Math.max(0, Number(storeSettings.voucherStockMin25k ?? 0)),
+            voucherStockMin39k: Math.max(0, Number(storeSettings.voucherStockMin39k ?? 0))
           });
-          await fetch(`${baseUrl}/janlupngops.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ updatedAt: Date.now() })
-          });
+          await cloudPatch(`${baseUrl}/janlupngops.json`, { updatedAt: Date.now() });
           return;
         }
 
@@ -1347,30 +1349,18 @@
           delete safeSettings.voucherStockStockInit;
           storeSettings = { ...safeSettings };
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
-          await fetch(`${baseUrl}/janlupngops.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ settings: safeSettings, updatedAt: Date.now() })
-          });
+          await cloudPatch(`${baseUrl}/janlupngops.json`, { settings: safeSettings, updatedAt: Date.now() });
           return;
         }
 
         if (syncType === "wifi") {
-          await fetch(`${baseUrl}/janlupngops.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ wifi: wifiData, updatedAt: Date.now() })
-          });
+          await cloudPatch(`${baseUrl}/janlupngops.json`, { wifi: wifiData, updatedAt: Date.now() });
           return;
         }
 
         if (syncType === "menus") {
           const cleanMenus = getAdminMenusSnapshot();
-          await fetch(`${baseUrl}/janlupngops.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ menus: cleanMenus, updatedAt: Date.now() })
-          });
+          await cloudPatch(`${baseUrl}/janlupngops.json`, { menus: cleanMenus, updatedAt: Date.now() });
           return;
         }
 
@@ -1391,15 +1381,11 @@
         localStorage.setItem(INVOICE_KEY, JSON.stringify(mergedInvoices));
 
         if (syncType === "invoices") {
-          await fetch(`${baseUrl}/janlupngops.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              invoices: mergedInvoices,
-              invoices_map: buildInvoicesMap(mergedInvoices),
-              deletedInvoices: mergedDeleted,
-              updatedAt: Date.now()
-            })
+          await cloudPatch(`${baseUrl}/janlupngops.json`, {
+            invoices: mergedInvoices,
+            invoices_map: buildInvoicesMap(mergedInvoices),
+            deletedInvoices: mergedDeleted,
+            updatedAt: Date.now()
           });
         } else {
           const cleanMenus = getAdminMenusSnapshot();
@@ -1416,13 +1402,14 @@
             deletedInvoices: mergedDeleted,
             updatedAt: Date.now()
           };
-          await fetch(`${baseUrl}/janlupngops.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          await cloudPatch(`${baseUrl}/janlupngops.json`, payload);
         }
-      } catch (e) { console.warn("Gagal sinkronisasi ke Cloud DB:", e); }
+      } catch (e) {
+        console.warn("Gagal sinkronisasi ke Cloud DB:", e);
+        if (syncType !== "single_invoice" && isAdminRoute()) {
+          alert(`⚠️ Gagal sinkronisasi ke Cloud DB (${e.message || "Error"}). Perubahan hanya tersimpan di browser ini.`);
+        }
+      }
     }
 
     async function pullFromCloudIfEnabled(showToast = false, onlyInvoices = false) {
